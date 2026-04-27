@@ -50,7 +50,13 @@ namespace UnitTestExample.Controllers
 
         public bool ValidatePassword(string password)
         {
-            return true;
+            if (string.IsNullOrEmpty(password) || password.Length < 8) return false;
+
+            bool hasUpper = password.Any(c => char.IsUpper(c));
+            bool hasLower = password.Any(c => char.IsLower(c));
+            bool hasNumber = password.Any(c => char.IsDigit(c));
+
+            return hasUpper && hasLower && hasNumber;
         }
     }
 }
