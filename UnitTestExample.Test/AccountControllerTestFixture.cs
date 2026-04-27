@@ -1,12 +1,16 @@
-﻿using NUnit.Framework;
+﻿using Moq;
+using NUnit.Framework;
 using System;
+using System.Activities;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using UnitTestExample;
+using UnitTestExample.Abstractions;
 using UnitTestExample.Controllers;
-using System.Activities;
+using UnitTestExample.Entities;
+using Moq;
 
 namespace UnitTestExample.Test
 {
@@ -47,5 +51,56 @@ namespace UnitTestExample.Test
             Assert.AreEqual(expectedResult, actualResult);
         }
 
+        [Test]
+        [TestCase("irf@uni-corvinus.hu", "Abcd1234")]
+        public void TestRegisterHappyPath(string email, string password)
+        {
+            // Arrange
+            // 1. Létrehozunk egy "ál" AccountManagert az interfész alapján
+            var accountServiceMock = new Mock<IAccountManager>(MockBehavior.Strict);
+
+            // 2. Beállítjuk, hogy mit válaszoljon, ha meghívják (Setup)
+            accountServiceMock
+                .Setup(m => m.CreateAccount(It.IsAny<Account>()))
+                .Returns<Account>(a => a); // Egyszerűen adja vissza azt az objektumot, amit kapott
+
+            var accountController = new AccountController();
+            // 3. Behelyettesítjük a valódi managert az álcázottra
+            accountController.AccountManager = accountServiceMock.Object;
+
+            // Act
+            var actualResult = accountController.Register(email, password);
+
+            // Assert
+            Assert.AreEqual(email, actualResult.Email);
+            Assert.AreEqual(password, actualResult.Password);
+            Assert.AreNotEqual(Guid.Empty, actualResult.ID);
+
+            // 4. Verifikáljuk, hogy a Register függvény TÉNYLEG meghívta-e pontosan egyszer a CreateAccount-ot
+            accountServiceMock.Verify(m => m.CreateAccount(actualResult), Times.Once);
+        }
+
+        [Test]
+        [TestCase("irf@uni-corvinus", "Abcd1234")] // Rossz email
+        [TestCase("irf@uni-corvinus.hu", "abcd1234")] // Rossz jelszó
+        public void TestRegisterValidateException(string email, string password)
+        {
+            // Arrange
+            var accountController = new AccountController();
+
+            // Act
+            try
+            {
+                var actualResult = accountController.Register(email, password);
+                // Ha ide eljut a kód, az baj, mert nem dobott hibát rossz adatra!
+                Assert.Fail("A Register függvénynek hibát kellett volna dobnia, de nem tette.");
+            }
+            catch (Exception ex)
+            {
+                // Assert
+                // Megnézzük, hogy a hiba típusa valóban ValidationException-e
+                Assert.IsInstanceOf<ValidationException>(ex);
+            }
+        }
     }
 }

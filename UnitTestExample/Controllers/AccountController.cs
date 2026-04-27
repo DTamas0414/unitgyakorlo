@@ -22,16 +22,19 @@ namespace UnitTestExample.Controllers
 
         public Account Register(string email, string password)
         {
-            if(!ValidateEmail(email))
+            // 1. HIBA JAVÍTÁSA: Itt ValidatePassword kell a második if-be!
+            if (!ValidateEmail(email))
+                throw new ValidationException("A megadott e-mail cím nem megfelelő!");
+
+            if (!ValidatePassword(password)) // <--- Itt javítva
                 throw new ValidationException(
-                    "A megadott e-mail cím nem megfelelő!");
-            if(!ValidateEmail(email))
-                throw new ValidationException(
-                    "A megadottt jelszó nem megfelelő!\n" +
+                    "A megadott jelszó nem megfelelő!\n" +
                     "A jelszó legalább 8 karakter hosszú kell legyen, csak az angol ABC betűiből és számokból állhat, és tartalmaznia kell legalább egy kisbetűt, egy nagybetűt és egy számot.");
 
+            // 2. HIBA JAVÍTÁSA: Adjunk az accountnak egy új Guid-ot
             var account = new Account()
             {
+                ID = Guid.NewGuid(), // <--- Ez hiányzott a Happy Path-hoz
                 Email = email,
                 Password = password
             };
